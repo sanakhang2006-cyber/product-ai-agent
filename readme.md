@@ -1,21 +1,22 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:ff4b4b,100:4b79ff&height=200&section=header&text=Blood%20Work%20Analyzer&fontSize=50&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=AI-powered%20blood%20report%20insights%20%2B%20Indian%20diet%20plans&descAlignY=60&descSize=18" alt="Blood Work Analyzer banner" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:3355FF,100:00A6C7&height=200&section=header&text=Product%20Query%20Agent&fontSize=50&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=A%20tool-calling%20AI%20agent%20for%20an%20online%20tech%20store&descAlignY=60&descSize=18" alt="Product Query Agent banner" />
 
-<a href="https://github.com/sanakhang2006-cyber/blood-worker-analyzer">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=22&pause=1000&color=FF4B4B&center=true&vCenter=true&width=700&lines=Paste+your+blood+report+%F0%9F%A9%B8;AI+flags+the+abnormal+values+%F0%9F%94%8D;Get+a+simple+health+summary+%F0%9F%93%9D;Receive+a+practical+Indian+diet+plan+%F0%9F%A5%97" alt="Typing animation" />
+<a href="https://github.com/sanakhang2006-cyber/product-query-agent">
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=22&pause=1000&color=3355FF&center=true&vCenter=true&width=720&lines=Ask+about+any+product+%F0%9F%9B%92;The+agent+picks+the+right+tool+%F0%9F%A7%A0;Chains+product+and+review+lookups+%F0%9F%94%97;Never+invents+prices+or+reviews+%E2%9C%85" alt="Typing animation" />
 </a>
 
 <br/>
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)
 ![LangChain](https://img.shields.io/badge/LangChain-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)
-![Gemini](https://img.shields.io/badge/Google%20Gemini-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)
+![Groq](https://img.shields.io/badge/Groq-F55036?style=for-the-badge&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)
 
-[![CI](https://github.com/sanakhang2006-cyber/blood-worker-analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/sanakhang2006-cyber/blood-worker-analyzer/actions/workflows/ci.yml)
-![Last commit](https://img.shields.io/github/last-commit/sanakhang2006-cyber/blood-worker-analyzer?color=4b79ff)
-![Stars](https://img.shields.io/github/stars/sanakhang2006-cyber/blood-worker-analyzer?style=social)
+[![CI](https://github.com/sanakhang2006-cyber/product-query-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/sanakhang2006-cyber/product-query-agent/actions/workflows/ci.yml)
+![Last commit](https://img.shields.io/github/last-commit/sanakhang2006-cyber/product-query-agent?color=3355FF)
+![Stars](https://img.shields.io/github/stars/sanakhang2006-cyber/product-query-agent?style=social)
 
 </div>
 
@@ -23,32 +24,55 @@
 
 ## ✨ What It Does
 
-Blood reports are full of numbers that are hard to understand. **Blood Work Analyzer** turns them into plain language in seconds.
+A shopping assistant that answers questions about a small tech catalog. It does not guess. It **looks the answer up with tools** and then explains it in plain language.
 
-| Step | What happens |
-|------|--------------|
-| 🩸 **1. Paste** | Paste any blood report as text |
-| 🔍 **2. Extract** | The AI reads every test and flags it as `HIGH`, `LOW` or `NORMAL` using the report's own reference ranges |
-| 📝 **3. Summarize** | A short, simple-language health summary is generated |
-| 🥗 **4. Advise** | A practical Indian diet plan (foods to eat more of / avoid) is suggested |
+| You ask | The agent does |
+|---------|----------------|
+| *"What is the price of wireless headphones?"* | Calls the **product** tool |
+| *"How do people like the smart watch?"* | Calls the **review** tool |
+| *"Price and reviews of smart watch"* | Calls **both** tools and combines the results |
+| *"I have $100, what can I buy?"* | Looks up products, then reasons about the budget |
+| *"Price of gaming mouse"* | Says the product isn't available instead of making one up |
 
 ---
 
 ## 🧠 How It Works
 
-A two-stage LLM pipeline:
+This is a **single tool-calling agent** (ReAct-style loop) built with LangChain's `create_agent`, which runs on LangGraph.
 
 ```mermaid
-flowchart LR
-    A[📄 Blood Report] --> B[🔍 Stage 1<br/>Extract & Flag Values]
-    B --> C[📝 Stage 2<br/>Health Summary + Diet Plan]
-    C --> D[🖥️ Streamlit Dashboard]
+flowchart TD
+    A[💬 User question] --> B{🧠 LLM decides}
+    B -->|needs price or details| C[🔧 get_product]
+    B -->|needs reviews| D[🔧 get_review]
+    C --> B
+    D --> B
+    B -->|has enough info| E[✅ Final answer]
 ```
 
-- **Stage 1:** extracts all test values and classifies each one as HIGH / LOW / NORMAL
-- **Stage 2:** takes only the flagged results and writes a health summary and an Indian diet plan using common foods like dal, sabzi, roti and chaas
+The model keeps looping between thinking and tool calls until it has what it needs, then writes the answer.
 
-<!-- Add a screenshot of your app as demo.png in the repo, then uncomment:
+### 🧰 Tools
+
+| Tool | Returns |
+|------|---------|
+| `get_product(name)` | Price, rating and description |
+| `get_review(name)` | Number of reviews and rating |
+
+---
+
+## 🧱 Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| LLM | `openai/gpt-oss-120b` |
+| Inference | Groq (`langchain-groq`) |
+| Agent framework | LangChain `create_agent` on LangGraph |
+| Tools | `@tool` decorated Python functions |
+| Interface | Streamlit chat UI with custom CSS and animations |
+| Config | `python-dotenv` |
+
+<!-- Add a screenshot of the chat UI as demo.png in the repo, then uncomment:
 <div align="center">
   <img src="demo.png" alt="App screenshot" width="85%" />
 </div>
@@ -60,8 +84,8 @@ flowchart LR
 
 **1. Clone the repo**
 ```bash
-git clone https://github.com/sanakhang2006-cyber/blood-worker-analyzer.git
-cd blood-worker-analyzer
+git clone https://github.com/sanakhang2006-cyber/product-query-agent.git
+cd product-query-agent
 ```
 
 **2. Install dependencies**
@@ -69,53 +93,52 @@ cd blood-worker-analyzer
 python -m pip install -r requirements.txt
 ```
 
-**3. Add your Gemini API key**
+**3. Add your Groq API key**
 
 Create a file named `.env` in the project folder:
 ```env
-GOOGLE_API_KEY=your_api_key_here
+GROQ_API_KEY=your_groq_key_here
 ```
-Get a free key at [Google AI Studio](https://aistudio.google.com/apikey).
+Get a free key at [console.groq.com/keys](https://console.groq.com/keys).
 
 > 🔒 `.env` is listed in `.gitignore`, so your key is never uploaded.
 
-**4. Run the app**
+**4. Run it**
+
+Chat interface:
 ```bash
-python -m streamlit run app.py
+python -m streamlit run chat_app.py
 ```
 Then open **http://localhost:8501** 🎉
 
+Or explore step by step in the notebook: open `product_query_agent.ipynb`, select your Python kernel and run the cells in order.
+
 ---
 
-## 🧪 Try It With Sample Data
-
-Paste this into the app:
+## 💬 Questions To Try
 
 ```text
-Patient: Amit Verma, Age 42, Male
-Date: December 15, 2026
-
-Hemoglobin:        11.8 g/dL        (Normal: 13.5–17.5)
-Total Cholesterol: 224 mg/dL        (Normal: <200)
-LDL Cholesterol:   148 mg/dL        (Normal: <100)
-Triglycerides:     210 mg/dL        (Normal: <150)
-Glucose (Fasting): 118 mg/dL        (Normal: 70–99)
-HbA1c:             6.1%             (Normal: <5.7%)
-Vitamin D:         14 ng/mL         (Normal: 30–100)
-Vitamin B12:       190 pg/mL        (Normal: 200–900)
+what is the price and reviews of smart watch
+I have $100, what can I buy
+which product has the best rating
+is the mechanical keyboard reliable? it has only 67 reviews
+price of gaming mouse
 ```
+
+The keyboard question is a good test: it has a 4.8 rating but only 67 reviews, so a good answer points out the small sample size.
 
 ---
 
 ## 🗂️ Project Structure
 
 ```text
-blood-worker-analyzer/
-├── app.py                 # Streamlit web app
-├── requirements.txt       # Python dependencies
-├── .gitignore             # Keeps .env out of Git
+product-query-agent/
+├── chat_app.py                 # Streamlit chat UI (animated)
+├── product_query_agent.ipynb   # Step-by-step notebook version
+├── requirements.txt            # Python dependencies
+├── .gitignore                  # Keeps .env out of Git
 ├── .github/workflows/
-│   └── ci.yml             # Automated checks on every push
+│   └── ci.yml                  # Automated checks on every push
 └── README.md
 ```
 
@@ -126,10 +149,8 @@ blood-worker-analyzer/
 Every push and pull request triggers a **GitHub Actions** workflow that:
 
 - ✅ installs the dependencies
-- ✅ checks `app.py` for syntax errors
+- ✅ checks `chat_app.py` for syntax errors
 - ✅ confirms no `.env` file was committed
-
-The CI badge at the top of this page shows the current status.
 
 ---
 
@@ -137,25 +158,21 @@ The CI badge at the top of this page shows the current status.
 
 | Problem | Fix |
 |---------|-----|
-| `No module named 'langchain_google_genai'` | Run `python -m pip install -r requirements.txt` |
-| `API key required for Gemini Developer API` | Check that `.env` is in the same folder as `app.py` and has `GOOGLE_API_KEY=...` |
-| `503 UNAVAILABLE` | Google's model is busy. Wait a minute and retry, or switch to `gemini-2.5-flash` |
-| `streamlit` not recognized | Use `python -m streamlit run app.py` |
+| `model_not_found` (404) | Groq retires models over time. Change the model name in `chat_app.py` and the notebook to a current one from [Groq's model list](https://console.groq.com/docs/models) |
+| `GROQ_API_KEY` not set | Check that `.env` is in the same folder and has `GROQ_API_KEY=...` with no quotes |
+| `No module named 'langchain_groq'` | Run `python -m pip install -r requirements.txt` and select the same Python as the notebook kernel |
+| `cannot import name 'create_agent'` | Upgrade with `python -m pip install -U langchain langchain-groq` |
+| `streamlit` not recognized | Use `python -m streamlit run chat_app.py` |
 
 ---
 
 ## 🗺️ Roadmap
 
-- [ ] Upload PDF reports instead of pasting text
-- [ ] Trend tracking across multiple reports
-- [ ] Urdu / Hindi language output
-- [ ] Downloadable summary as PDF
-
----
-
-## ⚠️ Disclaimer
-
-> This project is for **educational and informational purposes only**. It is **not** a medical device and does not provide medical advice, diagnosis or treatment. AI output can be wrong. Always consult a qualified doctor about your blood results.
+- [ ] Replace the Python dictionaries with a real database or API
+- [ ] Add a stock-check tool
+- [ ] Add RAG over product documents
+- [ ] Persistent memory across sessions
+- [ ] Multi-agent version (products, orders, support)
 
 ---
 
@@ -165,6 +182,6 @@ Made with ❤️ by **Sana**
 
 ⭐ If you like this project, give it a star!
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:4b79ff,100:ff4b4b&height=100&section=footer" alt="footer" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:00A6C7,100:3355FF&height=100&section=footer" alt="footer" />
 
 </div>
